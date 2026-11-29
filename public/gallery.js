@@ -805,6 +805,7 @@ $("#guestDownloadSelectedBtn").onclick = async () => {
 
   const btn = $("#guestDownloadSelectedBtn");
   btn.disabled = true;
+  btn.setAttribute("aria-busy", "true");
   let completed = 0;
   btn.textContent = `Preparing ZIP (0/${picked.length})…`;
   $("#guestBulkStatus").textContent = `Preparing a ZIP archive of ${picked.length} photos.`;
@@ -852,6 +853,7 @@ $("#guestDownloadSelectedBtn").onclick = async () => {
     $("#guestBulkStatus").textContent = "Bulk download failed. See the error message above.";
   } finally {
     btn.disabled = false;
+    btn.removeAttribute("aria-busy");
     syncGuestBulkBar();
   }
 };
