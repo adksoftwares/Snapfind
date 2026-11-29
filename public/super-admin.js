@@ -841,7 +841,7 @@ async function inspectAccount(accountId) {
   document.querySelectorAll("[data-revoke-sid]").forEach((btn) => {
     addPendingButtonState(btn, "Revoking…");
   });
-  addPendingSubmitState("editAccForm", "Saving account changes…");
+  window.SnapFindUI.bindPendingSubmit("editAccForm", "Saving account changes…");
 }
 
 // Create Account Modal
@@ -1208,7 +1208,7 @@ async function inspectStudio(studioId) {
 
   addPendingButtonState($("#studioSuspendBtn"), "Suspending studio…");
   addPendingButtonState($("#studioActivateBtn"), "Activating studio…");
-  addPendingSubmitState("editStudioForm", "Updating studio…");
+  window.SnapFindUI.bindPendingSubmit("editStudioForm", "Updating studio…");
 }
 
 // Security Logs
