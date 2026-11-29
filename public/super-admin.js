@@ -686,7 +686,7 @@ async function inspectAccount(accountId) {
     }
   `;
 
-  window.SnapFindUI.enhanceDataTables("#accountDetailBody", ["Account active sessions", "Account login and security history"]);
+  window.SnapFindUI.enhanceDataTables("#accountDetailBody", "Account details");
 
   if (!dialog.open) dialog.showModal();
   if (wasOpen && previousFocusId) {
@@ -1118,7 +1118,7 @@ async function inspectStudio(studioId) {
     </div>
   `;
 
-  window.SnapFindUI.enhanceDataTables("#studioDetailBody", ["Studio team members", "Studio events"]);
+  window.SnapFindUI.enhanceDataTables("#studioDetailBody", "Studio details");
 
   if (!dialog.open) dialog.showModal();
   if (wasOpen && previousFocusId) {
