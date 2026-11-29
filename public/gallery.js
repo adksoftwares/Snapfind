@@ -282,7 +282,9 @@ function renderPhotos() {
       return `
         <article class="gallery-photo ${isPicked ? "is-selected" : ""}">
           <div class="gallery-photo-media">
-            <img loading="lazy" src="${esc(p.thumb_url)}" alt="${esc(p.caption || photoTitleFallback(p))}" role="button" tabindex="0" aria-label="Open photo: ${esc(p.caption || photoTitleFallback(p))}" data-open-lightbox="${esc(p.id)}">
+            <button type="button" class="gallery-photo-open" data-open-lightbox="${esc(p.id)}" aria-label="Open photo: ${esc(p.caption || photoTitleFallback(p))}">
+              <img loading="lazy" decoding="async" src="${esc(p.thumb_url)}" alt="">
+            </button>
             ${matchInfo ? `<span class="match-badge">${matchInfo.confidence}% match</span>` : ""}
             <label class="guest-dl-pick" title="Select photo for download">
               <input type="checkbox" class="guest-dl-cb" data-dl-pick="${esc(p.id)}" ${isPicked ? "checked" : ""}>
@@ -351,14 +353,8 @@ function renderPhotos() {
     };
   });
 
-  document.querySelectorAll("[data-open-lightbox]").forEach((img) => {
-    img.onclick = () => openLightbox(img.dataset.openLightbox);
-    img.onkeydown = (event) => {
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        openLightbox(img.dataset.openLightbox);
-      }
-    };
+  document.querySelectorAll("[data-open-lightbox]").forEach((trigger) => {
+    trigger.onclick = () => openLightbox(trigger.dataset.openLightbox);
   });
 
   document.querySelectorAll("[data-fav-toggle]").forEach((btn) => {
