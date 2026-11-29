@@ -441,23 +441,29 @@ async function loadOverview() {
         .join("")}
     </table>
   `;
+  window.SnapFindUI.enhanceDataTables("#lastRegisteredWrap", "Recently registered accounts");
+  window.SnapFindUI.enhanceDataTables("#recentLoginsWrap", "Recent platform sign-ins");
   containers.forEach((selector) => {
     $(selector).dataset.loaded = "true";
   });
 }
 
 // Accounts
-function renderPagination(containerSelector, pagination, onPage) {
+function renderPagination(containerSelector, pagination, onPage, label = "Results") {
   const el = $(containerSelector);
   const totalPages = Math.max(1, pagination.total_pages || 1);
   if (totalPages <= 1) {
-    el.innerHTML = `<span class="muted">${pagination.total} total</span>`;
+    el.removeAttribute("role");
+    el.removeAttribute("aria-label");
+    el.innerHTML = `<span class="muted" role="status" aria-live="polite">${pagination.total} total</span>`;
     return;
   }
+  el.setAttribute("role", "navigation");
+  el.setAttribute("aria-label", `${label} pagination`);
   el.innerHTML = `
-    <button class="btn sm ghost" data-pg-prev type="button" ${pagination.page <= 1 ? "disabled" : ""}>← Previous</button>
-    <span class="muted">Page ${pagination.page} of ${totalPages} (${pagination.total} total)</span>
-    <button class="btn sm ghost" data-pg-next type="button" ${pagination.page >= totalPages ? "disabled" : ""}>Next →</button>
+    <button class="btn sm ghost" data-pg-prev type="button" aria-label="Previous page" ${pagination.page <= 1 ? "disabled" : ""}>← Previous</button>
+    <span class="muted" role="status" aria-live="polite" aria-atomic="true">Page ${pagination.page} of ${totalPages} (${pagination.total} total)</span>
+    <button class="btn sm ghost" data-pg-next type="button" aria-label="Next page" ${pagination.page >= totalPages ? "disabled" : ""}>Next →</button>
   `;
   el.querySelector("[data-pg-prev]").onclick = () => onPage(pagination.page - 1);
   el.querySelector("[data-pg-next]").onclick = () => onPage(pagination.page + 1);
@@ -508,10 +514,11 @@ async function loadAccounts() {
       </table>`
     : '<div class="empty-card">No accounts match your filters.</div>';
 
+  window.SnapFindUI.enhanceDataTables("#accountsTableWrap", "Platform accounts");
   renderPagination("#accountsPagination", d.pagination, (nextPage) => {
     accPage = nextPage;
     loadAccounts();
-  });
+  }, "Accounts");
 
   document.querySelectorAll("[data-inspect-acc]").forEach((btn) => {
     btn.onclick = () =>
@@ -678,6 +685,8 @@ async function inspectAccount(accountId) {
         : ""
     }
   `;
+
+  window.SnapFindUI.enhanceDataTables("#accountDetailBody", "Account details");
 
   if (!dialog.open) dialog.showModal();
   if (wasOpen && previousFocusId) {
@@ -974,10 +983,11 @@ async function loadStudios() {
       </table>`
     : '<div class="empty-card">No studios match your filters.</div>';
 
+  window.SnapFindUI.enhanceDataTables("#studiosTableWrap", "Studios");
   renderPagination("#studiosPagination", d.pagination, (p) => {
     studioPage = p;
     loadStudios();
-  });
+  }, "Studios");
 
   document.querySelectorAll("[data-inspect-studio]").forEach((btn) => {
     btn.onclick = () =>
@@ -1107,6 +1117,8 @@ async function inspectStudio(studioId) {
       </table></div>
     </div>
   `;
+
+  window.SnapFindUI.enhanceDataTables("#studioDetailBody", "Studio details");
 
   if (!dialog.open) dialog.showModal();
   if (wasOpen && previousFocusId) {
@@ -1245,10 +1257,11 @@ async function loadSecurity() {
       </table>`
     : '<div class="empty-card">No security events match your filters.</div>';
 
+  window.SnapFindUI.enhanceDataTables("#securityTableWrap", "Security events");
   renderPagination("#securityPagination", d.pagination, (p) => {
     secPage = p;
     loadSecurity();
-  });
+  }, "Security events");
 }
 
 $("#secSearch").oninput = () => {
@@ -1305,6 +1318,8 @@ async function loadSessions() {
           .join("")}
       </table>`
     : '<div class="empty-card">No active sessions.</div>';
+
+  window.SnapFindUI.enhanceDataTables("#sessionsTableWrap", "Active platform sessions");
 
   document.querySelectorAll("[data-sa-revoke-sid]").forEach((btn) => {
     btn.onclick = async () => {
@@ -1365,10 +1380,11 @@ async function loadAuditLogs() {
       </table>`
     : '<div class="empty-card">No audit logs found.</div>';
 
+  window.SnapFindUI.enhanceDataTables("#auditTableWrap", "Audit logs");
   renderPagination("#auditPagination", d.pagination, (p) => {
     auditPage = p;
     loadAuditLogs();
-  });
+  }, "Audit logs");
 }
 
 $("#auditSearch").oninput = () => {

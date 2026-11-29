@@ -48,5 +48,47 @@
     return true;
   }
 
-  window.SnapFindUI = Object.freeze({ bindPendingSubmit });
+
+  function enhanceDataTables(containerOrSelector, labels) {
+    const container = typeof containerOrSelector === "string"
+      ? document.querySelector(containerOrSelector)
+      : containerOrSelector;
+    if (!container) return 0;
+
+    const tables = Array.from(container.querySelectorAll("table"));
+    tables.forEach((table, index) => {
+      const sectionHeading = table.closest(".panel-box")?.querySelector("h3")?.textContent.trim();
+      const label = sectionHeading || (Array.isArray(labels)
+        ? (labels[index] || `Data table ${index + 1}`)
+        : (tables.length > 1 ? `${labels || "Data"} ${index + 1}` : (labels || "Data table")));
+      let caption = table.caption;
+      if (!caption) {
+        caption = table.createCaption();
+        caption.className = "sr-only";
+      }
+      if (!caption.textContent.trim()) caption.textContent = label;
+
+      const headerRow = table.tHead?.rows[0] || table.querySelector("tr");
+      if (headerRow) {
+        const headerCells = Array.from(headerRow.querySelectorAll("th"));
+        if (headerCells.length) {
+          if (!table.tHead) table.createTHead().append(headerRow);
+          headerCells.forEach((cell) => {
+            if (!cell.hasAttribute("scope")) cell.setAttribute("scope", "col");
+          });
+        }
+      }
+
+      const region = table.closest(".table-wrap") || (container.matches(".table-wrap") ? container : null);
+      if (region) {
+        region.setAttribute("role", "region");
+        region.setAttribute("aria-label", label);
+        if (!region.hasAttribute("tabindex")) region.tabIndex = 0;
+      }
+    });
+
+    return tables.length;
+  }
+
+  window.SnapFindUI = Object.freeze({ bindPendingSubmit, enhanceDataTables });
 })();
