@@ -63,11 +63,11 @@
       <div id="galleryEmpty" class="empty-card hidden" role="region" aria-label="Gallery empty state"></div>
       <p id="galleryMessage" class="muted" role="status" aria-live="polite"></p>
 
-      <div id="paginationControls" class="pagination hidden">
-        <button class="btn sm ghost" id="prevPage" type="button">← Previous</button>
-        <span id="pageInfo" class="muted"></span>
-        <button class="btn sm ghost" id="nextPage" type="button">Next →</button>
-      </div>
+      <nav id="paginationControls" class="pagination hidden" aria-label="Gallery pagination">
+        <button class="btn sm ghost" id="prevPage" type="button" aria-label="Previous gallery page" aria-controls="galleryGrid">← Previous</button>
+        <span id="pageInfo" class="muted" role="status" aria-live="polite" aria-atomic="true"></span>
+        <button class="btn sm ghost" id="nextPage" type="button" aria-label="Next gallery page" aria-controls="galleryGrid">Next →</button>
+      </nav>
 
       <section id="aiSection" class="ai-panel hidden">
         <div>
@@ -135,6 +135,6 @@
   <script src="/socket.io/socket.io.js"></script>
   <script src="/vendor/face-api/face-api.js"></script>
   <script src="/face-engine.js?v=3"></script>
-  <script src="/gallery.js?v=8"></script>
+  <script src="/gallery.js?v=9"></script>
 </body>
 </html>
