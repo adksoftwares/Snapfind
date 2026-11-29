@@ -49,7 +49,6 @@
   }
 
 
-
   function enhanceDataTables(containerOrSelector, labels) {
     const container = typeof containerOrSelector === "string"
       ? document.querySelector(containerOrSelector)
@@ -58,9 +57,10 @@
 
     const tables = Array.from(container.querySelectorAll("table"));
     tables.forEach((table, index) => {
-      const label = Array.isArray(labels)
+      const sectionHeading = table.closest(".panel-box")?.querySelector("h3")?.textContent.trim();
+      const label = sectionHeading || (Array.isArray(labels)
         ? (labels[index] || `Data table ${index + 1}`)
-        : (tables.length > 1 ? `${labels || "Data"} ${index + 1}` : (labels || "Data table"));
+        : (tables.length > 1 ? `${labels || "Data"} ${index + 1}` : (labels || "Data table")));
       let caption = table.caption;
       if (!caption) {
         caption = table.createCaption();
