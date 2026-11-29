@@ -91,37 +91,7 @@ $("#requestResetForm").onsubmit = async (e) => {
 };
 
 
-function addPendingSubmitState(formId, pendingLabel) {
-  const form = $(formId);
-  if (!form || typeof form.onsubmit !== "function") return;
-  const originalHandler = form.onsubmit;
-  form.onsubmit = async function (event) {
-    if (form.dataset.submitting === "true") {
-      event.preventDefault();
-      return;
-    }
-    form.dataset.submitting = "true";
-    const button = event.submitter || form.querySelector('button[type="submit"]');
-    const originalLabel = button?.textContent;
-    if (button) {
-      button.disabled = true;
-      button.textContent = pendingLabel;
-      button.setAttribute("aria-busy", "true");
-    }
-    try {
-      return await originalHandler.call(this, event);
-    } finally {
-      delete form.dataset.submitting;
-      if (button) {
-        button.disabled = false;
-        button.textContent = originalLabel;
-        button.removeAttribute("aria-busy");
-      }
-    }
-  };
-}
-
-addPendingSubmitState("#confirmResetForm", "Updating password…");
-addPendingSubmitState("#requestResetForm", "Preparing reset link…");
+window.SnapFindUI.bindPendingSubmit("#confirmResetForm", "Updating password…");
+window.SnapFindUI.bindPendingSubmit("#requestResetForm", "Preparing reset link…");
 
 init();
