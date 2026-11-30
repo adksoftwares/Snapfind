@@ -314,6 +314,7 @@ $("#disableMfaBtn").onclick = () => {
       $("#mfaDisErr").textContent = err.message;
     }
   };
+  window.SnapFindUI.bindPendingSubmit("#disableMfaForm", "Disabling 2FA…");
 };
 
 async function loadSelfSessions() {
