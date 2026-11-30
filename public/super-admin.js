@@ -526,6 +526,11 @@ async function loadAccounts() {
   });
 }
 
+function invalidateSearchRequest(key) {
+  const requestKey = { acc: "accounts", studio: "studios", sec: "security", audit: "audit" }[key];
+  if (requestKey) listRequestIds[requestKey] += 1;
+}
+
 function debounceLoad(key, fn) {
   clearTimeout(searchTimers[key]);
   searchTimers[key] = setTimeout(fn, 250);
@@ -533,6 +538,7 @@ function debounceLoad(key, fn) {
 
 $("#accSearch").oninput = () => {
   accPage = 1;
+  invalidateSearchRequest("acc");
   debounceLoad("acc", loadAccounts);
 };
 $("#accRoleFilter").onchange = () => {
@@ -997,6 +1003,7 @@ async function loadStudios() {
 
 $("#studioSearch").oninput = () => {
   studioPage = 1;
+  invalidateSearchRequest("studio");
   debounceLoad("studio", loadStudios);
 };
 $("#studioStatusFilter").onchange = () => {
@@ -1266,6 +1273,7 @@ async function loadSecurity() {
 
 $("#secSearch").oninput = () => {
   secPage = 1;
+  invalidateSearchRequest("sec");
   debounceLoad("sec", loadSecurity);
 };
 $("#secTypeFilter").onchange = () => {
@@ -1389,6 +1397,7 @@ async function loadAuditLogs() {
 
 $("#auditSearch").oninput = () => {
   auditPage = 1;
+  invalidateSearchRequest("audit");
   debounceLoad("audit", loadAuditLogs);
 };
 
