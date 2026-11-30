@@ -257,7 +257,7 @@ $("#startMfaSetupBtn").onclick = async () => {
   try {
     const res = await api("/api/auth/mfa/setup", { method: "POST" });
     area.innerHTML = `
-      <img class="qr-large" src="${res.qr}" alt="TOTP QR code">
+      <img class="qr-large" data-ui-image-fallback data-fallback-label="Authenticator QR code" data-fallback-text="QR preview unavailable — use the manual key below" src="${res.qr}" alt="TOTP QR code">
       <p class="muted">Manual key: <code>${esc(res.secret)}</code></p>
       <form id="confirmMfaForm" class="profile-form">
         <label>6-digit code<input name="code" inputmode="numeric" maxlength="6" required></label>
@@ -1004,7 +1004,7 @@ async function manageEvent(eventId, options = {}) {
       if (!isCurrentManagePanelRequest(panelRequestId, "qrBtn")) return;
       panel.innerHTML = `
         <div class="panel-box qr-panel-row">
-          <img class="qr-large" src="${q.qr}" alt="Event QR Code">
+          <img class="qr-large" data-ui-image-fallback data-fallback-label="Event QR code" data-fallback-text="QR preview unavailable — use the Download QR PNG link" src="${q.qr}" alt="Event QR Code">
           <div class="qr-panel-meta">
             <h3>Guest Event QR Code</h3>
             <p class="muted">Share link: <a target="_blank" href="${esc(q.url)}">${esc(q.url)}</a></p>
