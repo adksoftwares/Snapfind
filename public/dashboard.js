@@ -14,6 +14,8 @@ let indexingRunSequence = 0;
 let indexingSavePromise = null;
 let photoUploadInProgress = false;
 let workspaceNavigationInitialized = false;
+let staffLoadSequence = 0;
+let selfSessionsLoadSequence = 0;
 
 function esc(value = "") {
   return String(value).replace(/[&<>"']/g, (c) => ({
@@ -318,6 +320,7 @@ $("#disableMfaBtn").onclick = () => {
 };
 
 async function loadSelfSessions() {
+  const requestId = ++selfSessionsLoadSequence;
   const wrap = $("#selfSessionsWrap");
   const message = $("#selfSessionsMsg");
   wrap.setAttribute("aria-busy", "true");
@@ -329,6 +332,7 @@ async function loadSelfSessions() {
 
   try {
     const d = await api("/api/auth/sessions");
+    if (requestId !== selfSessionsLoadSequence) return false;
     const sessions = Array.isArray(d.sessions) ? d.sessions : [];
     wrap.innerHTML = sessions.length
       ? `<table>
@@ -378,6 +382,7 @@ async function loadSelfSessions() {
     });
     return true;
   } catch (err) {
+    if (requestId !== selfSessionsLoadSequence) return false;
     wrap.removeAttribute("aria-busy");
     wrap.innerHTML = `<div class="empty-card"><p class="error" role="alert">${esc(err.message || "Failed to load active sessions.")}</p><button class="btn sm ghost" type="button" data-retry-self-sessions>Retry</button></div>`;
     const retry = wrap.querySelector("[data-retry-self-sessions]");
@@ -388,12 +393,14 @@ async function loadSelfSessions() {
 }
 
 async function loadStaff() {
+  const requestId = ++staffLoadSequence;
   const wrap = $("#staffListWrap");
   wrap.setAttribute("aria-busy", "true");
   wrap.innerHTML = '<p class="muted" role="status">Loading team members…</p>';
 
   try {
     const d = await api("/api/studio/staff");
+    if (requestId !== staffLoadSequence) return false;
     const staff = Array.isArray(d.staff) ? d.staff : [];
     const statusMessage = $("#staffMsg");
     if (statusMessage?.textContent === "Team members could not be loaded.") {
@@ -485,6 +492,7 @@ async function loadStaff() {
     });
     return true;
   } catch (err) {
+    if (requestId !== staffLoadSequence) return false;
     wrap.removeAttribute("aria-busy");
     wrap.innerHTML = `<div class="empty-card"><p class="error" role="alert">${esc(err.message || "Failed to load team members.")}</p><button class="btn sm ghost" type="button" data-retry-staff>Retry</button></div>`;
     const retry = wrap.querySelector("[data-retry-staff]");
