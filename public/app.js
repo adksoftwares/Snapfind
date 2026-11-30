@@ -189,7 +189,7 @@ async function loadPublicEvents() {
             <div class="public-cover">
               ${
                 ev.cover_url
-                  ? `<img data-ui-image-fallback data-fallback-label="${esc(ev.title)}" src="${esc(ev.cover_url)}" alt="${esc(ev.title)}">`
+                  ? `<img data-ui-image-fallback data-fallback-label="${esc(ev.title)}" loading="lazy" decoding="async" src="${esc(ev.cover_url)}" alt="${esc(ev.title)}">`
                   : `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg><span>${ev.has_pin ? "PIN-protected gallery" : "Gallery ready"}</span>`
               }
             </div>
