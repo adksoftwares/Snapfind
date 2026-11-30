@@ -2557,3 +2557,56 @@ body.dash .event-card > .btn { min-width:104px; justify-content:center; }
   .gallery-body .gallery-filters { display:flex; width:100%; }
   .gallery-body .gallery-filters .tab-btn { flex:1; }
 }
+
+
+/* Calm, consistent fallback when a remote or expired image preview cannot load. */
+.image-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 125px;
+  padding: 12px;
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.gallery-photo-open > .image-fallback {
+  height: 250px;
+}
+
+.public-cover > .image-fallback {
+  height: 168px;
+  min-height: 168px;
+  border: 0;
+  border-radius: 0;
+}
+
+.manage-photo-card > .image-fallback {
+  height: 125px;
+}
+
+.selection-item > .image-fallback {
+  width: 56px;
+  height: 56px;
+  min-height: 56px;
+  flex: 0 0 56px;
+  padding: 4px;
+}
+
+#lightboxBody > .image-fallback {
+  min-height: 180px;
+  max-height: 68vh;
+  border-radius: 10px;
+  background: var(--dark);
+  color: #fff;
+}
+
+img[data-ui-image-fallback][hidden] {
+  display: none !important;
+}
