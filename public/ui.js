@@ -97,7 +97,7 @@
     // Capture image errors so previews inserted later by workspace renderers are covered too.
     document.addEventListener("error", (event) => {
       const image = event.target;
-      if (!(image instanceof HTMLImageElement) || !image.hasAttribute("data-ui-image-fallback")) return;
+      if (!(image instanceof HTMLImageElement) || !image.isConnected || !image.hasAttribute("data-ui-image-fallback")) return;
       image.removeAttribute("data-ui-image-fallback");
       image.hidden = true;
 
