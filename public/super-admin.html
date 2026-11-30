@@ -29,7 +29,7 @@
 
       <form id="setupConfirmForm" class="hidden">
         <p class="muted">Scan this QR code in Google Authenticator, Authy, or 1Password, then enter the 6-digit verification code.</p>
-        <img id="setupQrImg" class="qr-large" alt="Super Admin TOTP QR">
+        <img id="setupQrImg" class="qr-large" data-ui-image-fallback data-fallback-label="Super Admin authenticator QR code" data-fallback-text="QR preview unavailable — use the manual secret below" alt="Super Admin TOTP QR">
         <p class="muted">Manual secret:</p>
         <div id="setupSecretText" class="code-box"></div>
         <label for="saSetupCode">6-digit authenticator code<input id="saSetupCode" name="code" inputmode="numeric" maxlength="6" required autocomplete="one-time-code"></label>
@@ -262,7 +262,7 @@
     <div id="studioDetailBody"></div>
   </dialog>
 
-  <script src="/ui.js?v=2"></script>
+  <script src="/ui.js?v=3"></script>
   <script src="/super-admin.js?v=6"></script>
 </body>
 </html>
