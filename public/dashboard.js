@@ -253,17 +253,17 @@ function renderMfaState() {
 $("#startMfaSetupBtn").onclick = async () => {
   const area = $("#mfaSetupArea");
   area.classList.remove("hidden");
-  area.innerHTML = '<p class="muted">Generating authenticator secret…</p>';
+  area.innerHTML = '<p class="muted" role="status" aria-live="polite">Generating authenticator secret…</p>';
   try {
     const res = await api("/api/auth/mfa/setup", { method: "POST" });
     area.innerHTML = `
       <img class="qr-large" data-ui-image-fallback data-fallback-label="Authenticator QR code" data-fallback-text="QR preview unavailable — use the manual key below" src="${res.qr}" alt="TOTP QR code">
       <p class="muted">Manual key: <code>${esc(res.secret)}</code></p>
       <form id="confirmMfaForm" class="profile-form">
-        <label>6-digit code<input name="code" inputmode="numeric" maxlength="6" required></label>
+        <label>6-digit code<input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label>
         <button class="btn sm" type="submit">Confirm &amp; enable</button>
       </form>
-      <p id="mfaErr" class="error"></p>
+      <p id="mfaErr" class="error" role="alert" aria-live="assertive"></p>
     `;
     $("#confirmMfaForm").onsubmit = async (ev) => {
       ev.preventDefault();
@@ -276,27 +276,29 @@ $("#startMfaSetupBtn").onclick = async () => {
         currentUser.mfa_enabled = true;
         renderMfaState();
         area.innerHTML = `
-          <p class="success-msg">2FA enabled! Save these one-time recovery codes offline:</p>
+          <p class="success-msg" role="status" aria-live="polite">2FA enabled! Save these one-time recovery codes offline:</p>
           <div class="recovery-grid">${out.recoveryCodes.map((c) => `<code>${esc(c)}</code>`).join("")}</div>
         `;
       } catch (err) {
         $("#mfaErr").textContent = err.message;
       }
     };
+    window.SnapFindUI.bindPendingSubmit("#confirmMfaForm", "Confirming 2FA…");
   } catch (err) {
-    area.innerHTML = `<p class="error">${esc(err.message)}</p>`;
+    area.innerHTML = `<p class="error" role="alert" aria-live="assertive">${esc(err.message)}</p>`;
   }
 };
+window.SnapFindUI.bindPendingAction("#startMfaSetupBtn", "Preparing 2FA…");
 
 $("#disableMfaBtn").onclick = () => {
   const area = $("#mfaSetupArea");
   area.classList.remove("hidden");
   area.innerHTML = `
     <form id="disableMfaForm" class="profile-form">
-      <label>Confirm current password<input name="password" type="password" required></label>
+      <label>Confirm current password<input name="password" type="password" autocomplete="current-password" required></label>
       <button class="btn sm danger" type="submit">Disable 2FA</button>
     </form>
-    <p id="mfaDisErr" class="error"></p>
+    <p id="mfaDisErr" class="error" role="alert" aria-live="assertive"></p>
   `;
   $("#disableMfaForm").onsubmit = async (ev) => {
     ev.preventDefault();
