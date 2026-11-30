@@ -90,5 +90,32 @@
     return tables.length;
   }
 
-  window.SnapFindUI = Object.freeze({ bindPendingSubmit, enhanceDataTables });
+  function installImageFallbacks() {
+    if (document.documentElement.dataset.uiImageFallbacks === "true") return false;
+    document.documentElement.dataset.uiImageFallbacks = "true";
+
+    // Capture image errors so previews inserted later by workspace renderers are covered too.
+    document.addEventListener("error", (event) => {
+      const image = event.target;
+      if (!(image instanceof HTMLImageElement) || !image.hasAttribute("data-ui-image-fallback")) return;
+      image.removeAttribute("data-ui-image-fallback");
+      image.hidden = true;
+
+      const fallback = document.createElement("span");
+      fallback.className = "image-fallback";
+      fallback.textContent = image.dataset.fallbackText || "Preview unavailable";
+      if (image.closest("button")) {
+        fallback.setAttribute("aria-hidden", "true");
+      } else {
+        const label = image.dataset.fallbackLabel || image.alt || "Image";
+        fallback.setAttribute("role", "img");
+        fallback.setAttribute("aria-label", `${label}: preview unavailable`);
+      }
+      image.insertAdjacentElement("afterend", fallback);
+    }, true);
+    return true;
+  }
+
+  installImageFallbacks();
+  window.SnapFindUI = Object.freeze({ bindPendingSubmit, enhanceDataTables, installImageFallbacks });
 })();
