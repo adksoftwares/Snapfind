@@ -2606,3 +2606,7 @@ body.dash .event-card > .btn { min-width:104px; justify-content:center; }
   background: var(--dark);
   color: #fff;
 }
+
+img[data-ui-image-fallback][hidden] {
+  display: none !important;
+}
