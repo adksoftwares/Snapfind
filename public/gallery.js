@@ -283,7 +283,7 @@ function renderPhotos() {
         <article class="gallery-photo ${isPicked ? "is-selected" : ""}">
           <div class="gallery-photo-media">
             <button type="button" class="gallery-photo-open" data-open-lightbox="${esc(p.id)}" aria-label="Open photo: ${esc(p.caption || photoTitleFallback(p))}">
-              <img loading="lazy" decoding="async" src="${esc(p.thumb_url)}" alt="">
+              <img data-ui-image-fallback loading="lazy" decoding="async" src="${esc(p.thumb_url)}" alt="">
             </button>
             ${matchInfo ? `<span class="match-badge">${matchInfo.confidence}% match</span>` : ""}
             <label class="guest-dl-pick" title="Select photo for download">
@@ -425,7 +425,7 @@ function openLightbox(photoId) {
   const isSel = selectedSet.has(photo.id);
 
   $("#lightboxBody").innerHTML = `
-    <img class="lightbox-img" src="${esc(photo.preview_url)}" alt="${esc(photo.caption || photo.original_name)}">
+    <img class="lightbox-img" data-ui-image-fallback src="${esc(photo.preview_url)}" alt="${esc(photo.caption || photo.original_name)}">
     <div class="lightbox-bar">
       <div>
         <b id="lightboxDialogTitle">${esc(photo.caption || photo.original_name || "Event moment")}</b>
