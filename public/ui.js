@@ -49,6 +49,46 @@
   }
 
 
+  function bindPendingAction(buttonOrSelector, pendingLabel) {
+    const button = typeof buttonOrSelector === "string"
+      ? document.querySelector(buttonOrSelector)
+      : buttonOrSelector;
+    if (!button || typeof button.onclick !== "function" || button.dataset.pendingActionBound === "true") {
+      return false;
+    }
+
+    const originalHandler = button.onclick;
+    button.dataset.pendingActionBound = "true";
+    button.onclick = async function (event) {
+      if (button.dataset.submitting === "true") {
+        event.preventDefault();
+        return;
+      }
+
+      button.dataset.submitting = "true";
+      const originalLabel = button.textContent;
+      const wasDisabled = button.disabled;
+      const hadBusy = button.hasAttribute("aria-busy");
+      const originalBusy = button.getAttribute("aria-busy");
+      button.disabled = true;
+      button.textContent = pendingLabel;
+      button.setAttribute("aria-busy", "true");
+
+      try {
+        return await originalHandler.call(this, event);
+      } finally {
+        delete button.dataset.submitting;
+        if (button.isConnected) {
+          button.disabled = wasDisabled;
+          button.textContent = originalLabel;
+          if (hadBusy) button.setAttribute("aria-busy", originalBusy ?? "");
+          else button.removeAttribute("aria-busy");
+        }
+      }
+    };
+    return true;
+  }
+
   function enhanceDataTables(containerOrSelector, labels) {
     const container = typeof containerOrSelector === "string"
       ? document.querySelector(containerOrSelector)
@@ -117,5 +157,5 @@
   }
 
   installImageFallbacks();
-  window.SnapFindUI = Object.freeze({ bindPendingSubmit, enhanceDataTables, installImageFallbacks });
+  window.SnapFindUI = Object.freeze({ bindPendingSubmit, bindPendingAction, enhanceDataTables, installImageFallbacks });
 })();
