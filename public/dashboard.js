@@ -871,7 +871,7 @@ async function manageEvent(eventId, options = {}) {
                       </label>`
                     : ""
                 }
-                <img src="${esc(p.thumb_url)}" alt="${esc(p.original_name)}">
+                <img data-ui-image-fallback src="${esc(p.thumb_url)}" alt="${esc(p.original_name)}">
                 <div class="photo-card-meta">
                   <span class="photo-card-name" title="${esc(p.original_name)}">${esc(p.original_name)}</span>
                   <span class="photo-card-faces">${p.face_indexed ? `${p.face_count} faces` : "Not indexed"}</span>
@@ -1246,7 +1246,7 @@ async function manageEvent(eventId, options = {}) {
                       .map(
                         (x) => `
                       <div class="selection-item">
-                        <img src="${esc(x.thumb_url)}" alt="${esc(x.original_name)}">
+                        <img data-ui-image-fallback src="${esc(x.thumb_url)}" alt="${esc(x.original_name)}">
                         <div>
                           <b>${esc(x.original_name || x.filename)}</b>
                           <p class="muted">${esc(x.guest_name || "Guest")} · ${esc(x.guest_email || "No email")} · ${esc(x.created_at)}</p>
