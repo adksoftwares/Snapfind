@@ -691,6 +691,8 @@ $("#guestName").oninput = (e) => localStorage.setItem("snapfind_guest_name", e.t
 $("#guestEmail").oninput = (e) => localStorage.setItem("snapfind_guest_email", e.target.value);
 
 $("#gallerySearch").oninput = () => {
+  // Invalidate an in-flight response immediately, not only when the debounce fires.
+  galleryLoadSequence += 1;
   $("#gallerySearchClear").classList.toggle("hidden", !$("#gallerySearch").value);
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => loadGallery(1), 250);
