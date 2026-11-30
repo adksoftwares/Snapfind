@@ -2610,3 +2610,12 @@ body.dash .event-card > .btn { min-width:104px; justify-content:center; }
 img[data-ui-image-fallback][hidden] {
   display: none !important;
 }
+
+
+.qr-large + .image-fallback {
+  width: 180px;
+  height: 180px;
+  min-height: 180px;
+  margin: 0 0 12px;
+  border-radius: 8px;
+}
