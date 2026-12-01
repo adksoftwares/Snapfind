@@ -1183,7 +1183,11 @@ async function manageEvent(eventId, options = {}) {
             unsupportedMessage,
             rejectionMessage,
             uploadError.message || "The remaining photo upload could not be completed.",
-            uploadedCount > 0 ? "Photos uploaded before the interruption have been refreshed." : "",
+            uploadedCount > 0
+              ? refreshFailed
+                ? "Some uploaded photos may not be visible until you reopen the event or retry its refresh."
+                : "Photos uploaded before the interruption have been refreshed."
+              : "",
           ].filter(Boolean).join(" ");
         } else if (refreshFailed) {
           $("#manageError").textContent = "Photos were uploaded, but the workspace could not fully refresh. Reopen the event or retry its refresh.";
@@ -1191,14 +1195,15 @@ async function manageEvent(eventId, options = {}) {
           $("#manageError").textContent = [unsupportedMessage, rejectionMessage].filter(Boolean).join(" ");
         }
       } else if (uploadedCount > 0) {
-        showToast(uploadError
-          ? `Uploaded ${uploadedCount} photo(s) to ${e.title}; remaining files stopped: ${uploadError.message || "upload failed"}.`
-          : `Uploaded ${uploadedCount} photo(s) to ${e.title}.`);
+        const interrupted = uploadError
+          ? `; remaining files stopped: ${uploadError.message || "upload failed"}`
+          : "";
+        const refreshNotice = refreshFailed
+          ? " The workspace refresh did not complete; reopen the event to see the latest gallery."
+          : "";
+        showToast(`Uploaded ${uploadedCount} photo(s) to ${e.title}${interrupted}.${refreshNotice}`);
       } else if (uploadError) {
         showToast(`Photo upload failed: ${uploadError.message || "Please try again."}`);
-      }
-      if (refreshFailed && !manageIsCurrent) {
-        showToast("Some photos were uploaded, but the workspace refresh did not complete. Reopen the event to see the latest gallery.");
       }
       } catch (err) {
         const message = err.message || "Photo upload could not be prepared.";
