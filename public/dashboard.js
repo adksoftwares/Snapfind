@@ -1103,9 +1103,11 @@ async function manageEvent(eventId, options = {}) {
       let uploadedCount = 0;
       let indexedFacesTotal = 0;
       const allRejected = [];
+      let uploadError = null;
+      let refreshFailed = false;
 
+      let processedOffset = 0;
       try {
-        let processedOffset = 0;
         for (const batch of batches) {
           const fd = new FormData();
           const faceEntries = [];
@@ -1143,34 +1145,65 @@ async function manageEvent(eventId, options = {}) {
           processedOffset += batch.length;
           uploadProgress.value = (canIndexOnUpload ? 50 : 0) + Math.round((processedOffset / files.length) * (canIndexOnUpload ? 50 : 100));
         }
-
-        const refreshManage = $("#manageDialog").open && currentEventId === eventId
-          ? manageEvent(eventId)
-          : Promise.resolve(false);
-        await Promise.all([loadDashboard(), refreshManage]);
-        const manageIsCurrent = $("#manageDialog").open && currentEventId === eventId && $("#manageStatus") && $("#manageError");
-        if (manageIsCurrent) {
-          if (allRejected.length) {
-            $("#manageError").textContent = unsupportedMessage + `Skipped ${allRejected.length} invalid file(s): ${allRejected.map((r) => r.name).join(", ")}`;
-          } else if (unsupportedMessage) {
-            $("#manageError").textContent = unsupportedMessage;
-          }
-          if (uploadedCount > 0) {
-            $("#manageStatus").textContent = canIndexOnUpload
-              ? `Uploaded ${uploadedCount} photo(s) and automatically indexed ${indexedFacesTotal} face(s).`
-              : `Uploaded ${uploadedCount} photo(s) cleanly (EXIF stripped, WebP previews ready).`;
-          }
-        } else if (uploadedCount > 0) {
-          showToast(`Uploaded ${uploadedCount} photo(s) to ${e.title}.`);
-        }
       } catch (err) {
-        const message = err.message || "Photo upload failed.";
-        if ($("#manageDialog").open && currentEventId === eventId && $("#manageStatus") && $("#manageError")) {
-          $("#manageStatus").textContent = "";
-          $("#manageError").textContent = message;
+        uploadError = err;
+      }
+
+      // A later batch can fail after earlier batches have already been stored.
+      // Refresh those successful uploads before reporting the interrupted batch.
+      if (uploadedCount > 0) {
+        const shouldRefreshManage = $("#manageDialog").open && currentEventId === eventId;
+        const refreshResults = await Promise.allSettled([
+          loadDashboard(),
+          shouldRefreshManage ? manageEvent(eventId) : Promise.resolve(true),
+        ]);
+        const dashboardRefreshFailed = refreshResults[0].status === "rejected" || refreshResults[0].value === false;
+        const manageStillCurrent = shouldRefreshManage && $("#manageDialog").open && currentEventId === eventId;
+        const manageRefreshFailed = manageStillCurrent &&
+          (refreshResults[1].status === "rejected" || refreshResults[1].value === false);
+        refreshFailed = dashboardRefreshFailed || manageRefreshFailed;
+      }
+
+      const manageIsCurrent = $("#manageDialog").open && currentEventId === eventId && $("#manageStatus") && $("#manageError");
+      const rejectionMessage = allRejected.length
+        ? `Skipped ${allRejected.length} invalid file(s): ${allRejected.map((r) => r.name).join(", ")}`
+        : "";
+
+      if (manageIsCurrent) {
+        if (uploadedCount > 0) {
+          $("#manageStatus").textContent = canIndexOnUpload
+            ? `Uploaded ${uploadedCount} photo(s) and automatically indexed ${indexedFacesTotal} face(s).`
+            : `Uploaded ${uploadedCount} photo(s) cleanly (EXIF stripped, WebP previews ready).`;
         } else {
-          showToast(`Photo upload failed: ${message}`);
+          $("#manageStatus").textContent = "";
         }
+
+        if (uploadError) {
+          $("#manageError").textContent = [
+            unsupportedMessage,
+            rejectionMessage,
+            uploadError.message || "The remaining photo upload could not be completed.",
+            uploadedCount > 0
+              ? refreshFailed
+                ? "Some uploaded photos may not be visible until you reopen the event or retry its refresh."
+                : "Photos uploaded before the interruption have been refreshed."
+              : "",
+          ].filter(Boolean).join(" ");
+        } else if (refreshFailed) {
+          $("#manageError").textContent = "Photos were uploaded, but the workspace could not fully refresh. Reopen the event or retry its refresh.";
+        } else {
+          $("#manageError").textContent = [unsupportedMessage, rejectionMessage].filter(Boolean).join(" ");
+        }
+      } else if (uploadedCount > 0) {
+        const interrupted = uploadError
+          ? `; remaining files stopped: ${uploadError.message || "upload failed"}`
+          : "";
+        const refreshNotice = refreshFailed
+          ? " The workspace refresh did not complete; reopen the event to see the latest gallery."
+          : "";
+        showToast(`Uploaded ${uploadedCount} photo(s) to ${e.title}${interrupted}.${refreshNotice}`);
+      } else if (uploadError) {
+        showToast(`Photo upload failed: ${uploadError.message || "Please try again."}`);
       }
       } catch (err) {
         const message = err.message || "Photo upload could not be prepared.";
