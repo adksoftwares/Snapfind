@@ -40,6 +40,8 @@ let lightboxReturnPhotoId = null;
 let pendingFavouriteIds = new Set();
 let pendingSelectionIds = new Set();
 let galleryLoadSequence = 0;
+let favouriteLoadSequence = 0;
+let favouritePhotosLoadFailed = false;
 
 function esc(value = "") {
   return String(value).replace(/[&<>"']/g, (c) => ({
@@ -82,7 +84,14 @@ async function api(url, options = {}) {
 
 function getVisiblePhotos() {
   if (activeFilter === "favourites") {
-    return photos.filter((p) => favouritedSet.has(p.id));
+    const query = $("#gallerySearch").value.trim().toLowerCase();
+    return [...favouritedSet]
+      .map((id) => photoCacheById.get(id))
+      .filter((photo) => {
+        if (!photo) return false;
+        return !query || `${photo.caption || ""} ${photo.original_name || ""}`.toLowerCase().includes(query);
+      })
+      .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
   }
   if (activeFilter === "matches" && matchedPhotoIds) {
     return photos
@@ -311,10 +320,15 @@ function renderPhotos() {
     const searchQuery = $("#gallerySearch").value.trim();
     if (currentEvent?.selfie_only && photos.length === 0) {
       empty.innerHTML = `<p role="status" aria-live="polite">Private selfie-only gallery</p><small>Scan your face above to unlock and download only your photos (${totalEventPhotos} photo(s) in this event).</small>`;
+    } else if (activeFilter === "favourites" && favouritePhotosLoadFailed) {
+      empty.innerHTML = '<p role="alert" aria-live="assertive">Saved photos could not be loaded.</p><small>Your saved list is still available. Try loading it again.</small><button class="btn sm ghost" id="galleryEmptyRetryFavourites" type="button">Retry favourites</button>';
+      $("#galleryEmptyRetryFavourites").onclick = () => activateGalleryFilter("favourites");
     } else if (searchQuery) {
       empty.innerHTML = `<p role="status" aria-live="polite">No photos match “${esc(searchQuery)}”.</p><small>Try another filename or caption, or clear your search.</small><button class="btn sm ghost" id="galleryEmptyClearSearch" type="button">Clear search</button>`;
       $("#galleryEmptyClearSearch").onclick = () => $("#gallerySearchClear").click();
-    } else if (activeFilter === "favourites" && photos.length) {
+    } else if (activeFilter === "favourites" && favouritedSet.size > 0) {
+      empty.innerHTML = '<p role="status" aria-live="polite">No saved photos are available in this gallery view.</p><small>Refresh the gallery to update your saved photos.</small>';
+    } else if (activeFilter === "favourites") {
       empty.innerHTML = '<p role="status" aria-live="polite">No favourites yet.</p><small>Tap the heart on a photo to save it here.</small>';
     } else if (activeFilter === "matches") {
       empty.innerHTML = '<p role="status" aria-live="polite">No matching photos found.</p><small>Try another selfie or return to the full gallery.</small><button class="btn sm ghost" id="galleryEmptyShowAll" type="button">Show all photos</button>';
@@ -514,6 +528,44 @@ async function ensureMatchedPhotosLoaded(matchSet) {
   }
 }
 
+async function ensureFavouritePhotosLoaded(requestId) {
+  const missingIds = [...favouritedSet].filter((id) => !photoCacheById.has(id));
+  for (let offset = 0; offset < missingIds.length; offset += 100) {
+    const ids = missingIds.slice(offset, offset + 100);
+    const fetched = await api(
+      `/api/gallery/${encodeURIComponent(code)}?limit=100&ids=${encodeURIComponent(ids.join(","))}`
+    );
+    if (requestId !== favouriteLoadSequence) return false;
+    cacheGalleryPhotos(fetched.photos || []);
+  }
+  return requestId === favouriteLoadSequence;
+}
+
+async function activateGalleryFilter(filter) {
+  const requestId = ++favouriteLoadSequence;
+  activeFilter = filter;
+  favouritePhotosLoadFailed = false;
+
+  if (filter === "favourites") {
+    const grid = $("#galleryGrid");
+    grid.setAttribute("aria-busy", "true");
+    $("#galleryMessage").textContent = favouritedSet.size
+      ? "Loading saved favourites…"
+      : "Checking saved favourites…";
+    try {
+      await ensureFavouritePhotosLoaded(requestId);
+    } catch (err) {
+      if (requestId !== favouriteLoadSequence) return;
+      favouritePhotosLoadFailed = true;
+      $("#galleryError").textContent = err.message || "Saved photos could not be loaded.";
+    } finally {
+      if (requestId === favouriteLoadSequence) grid.removeAttribute("aria-busy");
+    }
+  }
+
+  if (requestId === favouriteLoadSequence) renderPhotos();
+}
+
 async function fetchAllEventPhotosForScan() {
   const all = [];
   let page = 1;
@@ -588,6 +640,20 @@ async function loadGallery(page = 1) {
     totalPages = data.pagination.total_pages || 1;
     favouritedSet = new Set(data.favourited_ids || []);
     selectedSet = new Set(data.selected_ids || []);
+    favouritePhotosLoadFailed = false;
+
+    if (activeFilter === "favourites") {
+      const favouriteRequestId = ++favouriteLoadSequence;
+      try {
+        await ensureFavouritePhotosLoaded(favouriteRequestId);
+      } catch (err) {
+        if (favouriteRequestId === favouriteLoadSequence) {
+          favouritePhotosLoadFailed = true;
+          $("#galleryError").textContent = err.message || "Saved photos could not be refreshed.";
+        }
+      }
+      if (requestId !== galleryLoadSequence) return false;
+    }
 
     if (currentEvent.selfie_only) {
       const content = $("#galleryContent");
@@ -707,10 +773,7 @@ $("#gallerySearchClear").onclick = () => {
 };
 
 document.querySelectorAll("[data-filter]").forEach((btn) => {
-  btn.onclick = () => {
-    activeFilter = btn.dataset.filter;
-    renderPhotos();
-  };
+  btn.onclick = () => activateGalleryFilter(btn.dataset.filter);
 });
 
 $("#prevPage").onclick = () => {
