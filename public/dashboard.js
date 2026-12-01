@@ -1201,15 +1201,6 @@ async function manageEvent(eventId, options = {}) {
         showToast("Some photos were uploaded, but the workspace refresh did not complete. Reopen the event to see the latest gallery.");
       }
       } catch (err) {
-        const message = err.message || "Photo upload failed.";
-        if ($("#manageDialog").open && currentEventId === eventId && $("#manageStatus") && $("#manageError")) {
-          $("#manageStatus").textContent = "";
-          $("#manageError").textContent = message;
-        } else {
-          showToast(`Photo upload failed: ${message}`);
-        }
-      }
-      } catch (err) {
         const message = err.message || "Photo upload could not be prepared.";
         if ($("#manageDialog").open && currentEventId === eventId) {
           setManageStatus("");
