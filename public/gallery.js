@@ -84,9 +84,14 @@ async function api(url, options = {}) {
 
 function getVisiblePhotos() {
   if (activeFilter === "favourites") {
+    const query = $("#gallerySearch").value.trim().toLowerCase();
     return [...favouritedSet]
       .map((id) => photoCacheById.get(id))
-      .filter(Boolean);
+      .filter((photo) => {
+        if (!photo) return false;
+        return !query || `${photo.caption || ""} ${photo.original_name || ""}`.toLowerCase().includes(query);
+      })
+      .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
   }
   if (activeFilter === "matches" && matchedPhotoIds) {
     return photos
@@ -315,12 +320,12 @@ function renderPhotos() {
     const searchQuery = $("#gallerySearch").value.trim();
     if (currentEvent?.selfie_only && photos.length === 0) {
       empty.innerHTML = `<p role="status" aria-live="polite">Private selfie-only gallery</p><small>Scan your face above to unlock and download only your photos (${totalEventPhotos} photo(s) in this event).</small>`;
-    } else if (searchQuery) {
-      empty.innerHTML = `<p role="status" aria-live="polite">No photos match “${esc(searchQuery)}”.</p><small>Try another filename or caption, or clear your search.</small><button class="btn sm ghost" id="galleryEmptyClearSearch" type="button">Clear search</button>`;
-      $("#galleryEmptyClearSearch").onclick = () => $("#gallerySearchClear").click();
     } else if (activeFilter === "favourites" && favouritePhotosLoadFailed) {
       empty.innerHTML = '<p role="alert" aria-live="assertive">Saved photos could not be loaded.</p><small>Your saved list is still available. Try loading it again.</small><button class="btn sm ghost" id="galleryEmptyRetryFavourites" type="button">Retry favourites</button>';
       $("#galleryEmptyRetryFavourites").onclick = () => activateGalleryFilter("favourites");
+    } else if (searchQuery) {
+      empty.innerHTML = `<p role="status" aria-live="polite">No photos match “${esc(searchQuery)}”.</p><small>Try another filename or caption, or clear your search.</small><button class="btn sm ghost" id="galleryEmptyClearSearch" type="button">Clear search</button>`;
+      $("#galleryEmptyClearSearch").onclick = () => $("#gallerySearchClear").click();
     } else if (activeFilter === "favourites" && favouritedSet.size > 0) {
       empty.innerHTML = '<p role="status" aria-live="polite">No saved photos are available in this gallery view.</p><small>Refresh the gallery to update your saved photos.</small>';
     } else if (activeFilter === "favourites") {
