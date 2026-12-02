@@ -1,13 +1,51 @@
 const $ = (selector) => document.querySelector(selector);
 const code = decodeURIComponent(location.pathname.split("/").filter(Boolean).pop() || "");
 
+function getGuestStorage() {
+  const probeKey = "__snapfind_storage_probe__";
+  try {
+    const storage = window.localStorage;
+    storage.setItem(probeKey, "1");
+    storage.removeItem(probeKey);
+    return { storage, persistent: true };
+  } catch {
+    try {
+      const storage = window.sessionStorage;
+      storage.setItem(probeKey, "1");
+      storage.removeItem(probeKey);
+      return { storage, persistent: false };
+    } catch {
+      return { storage: null, persistent: false };
+    }
+  }
+}
+
+const guestStorageInfo = getGuestStorage();
+const guestStorage = guestStorageInfo.storage;
+
+function readGuestPreference(key) {
+  try {
+    return guestStorage?.getItem(key) || "";
+  } catch {
+    return "";
+  }
+}
+
+function writeGuestPreference(key, value) {
+  try {
+    guestStorage?.setItem(key, value);
+  } catch {
+    // Keep the gallery usable even if browser storage becomes unavailable.
+  }
+}
+
 function getGuestKey() {
-  let key = localStorage.getItem("snapfind_guest_key");
+  let key = readGuestPreference("snapfind_guest_key");
   if (!key || key.length < 8) {
-    key = (crypto.randomUUID
-      ? crypto.randomUUID()
-      : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
-    localStorage.setItem("snapfind_guest_key", key);
+    key = window.crypto?.randomUUID
+      ? window.crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    writeGuestPreference("snapfind_guest_key", key);
   }
   return key;
 }
@@ -751,10 +789,14 @@ $("#pinForm").onsubmit = async (e) => {
   }
 };
 
-$("#guestName").value = localStorage.getItem("snapfind_guest_name") || "";
-$("#guestEmail").value = localStorage.getItem("snapfind_guest_email") || "";
-$("#guestName").oninput = (e) => localStorage.setItem("snapfind_guest_name", e.target.value);
-$("#guestEmail").oninput = (e) => localStorage.setItem("snapfind_guest_email", e.target.value);
+$("#guestName").value = readGuestPreference("snapfind_guest_name");
+$("#guestEmail").value = readGuestPreference("snapfind_guest_email");
+$("#guestName").oninput = (e) => writeGuestPreference("snapfind_guest_name", e.target.value);
+$("#guestEmail").oninput = (e) => writeGuestPreference("snapfind_guest_email", e.target.value);
+
+if (!guestStorageInfo.persistent) {
+  $("#guestStorageNotice")?.classList.remove("hidden");
+}
 
 $("#gallerySearch").oninput = () => {
   // Invalidate an in-flight response immediately, not only when the debounce fires.
