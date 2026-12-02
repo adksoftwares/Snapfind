@@ -126,8 +126,14 @@
     </section>
 
     <section id="public-events" class="section">
-      <p class="eyebrow">FEATURED GALLERIES</p>
-      <h2>Publicly listed events.</h2>
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">FEATURED GALLERIES</p>
+          <h2>Publicly listed events.</h2>
+        </div>
+        <button id="refreshPublicEvents" class="btn sm ghost" type="button" aria-controls="publicEventsGrid">Refresh galleries</button>
+      </div>
+      <p id="publicEventsStatus" class="muted" role="status" aria-live="polite" aria-atomic="true"></p>
       <div id="publicEventsGrid" class="public-grid" aria-live="polite" aria-busy="true">
         <p class="muted">Loading public galleries…</p>
       </div>
