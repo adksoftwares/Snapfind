@@ -285,5 +285,7 @@ $("#homeLogoutBtn").onclick = async () => {
   location.reload();
 };
 
+$("#refreshPublicEvents").onclick = () => loadPublicEvents();
+
 checkSession();
 loadPublicEvents();
