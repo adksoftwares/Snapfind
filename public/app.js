@@ -33,6 +33,8 @@ async function api(url, options = {}) {
 
 let csrfRequest = null;
 let authRequestPending = false;
+let publicEventsRequestSequence = 0;
+let publicEventsHasLoaded = false;
 
 async function ensureCsrfToken() {
   if (csrfToken) return csrfToken;
@@ -171,42 +173,82 @@ $("#codeJumpForm").onsubmit = (e) => {
 };
 
 async function loadPublicEvents() {
+  const requestId = ++publicEventsRequestSequence;
   const container = $("#publicEventsGrid");
+  const status = $("#publicEventsStatus");
+  const refreshButton = $("#refreshPublicEvents");
+  const keepPreviousResults = publicEventsHasLoaded && container.children.length > 0;
+  const originalLabel = refreshButton?.textContent || "Refresh galleries";
+
   container.setAttribute("aria-busy", "true");
-  container.innerHTML = '<p class="muted" role="status" aria-live="polite">Loading public galleries…</p>';
+  if (!keepPreviousResults) {
+    container.innerHTML = '<p class="muted" role="status" aria-live="polite">Loading public galleries…</p>';
+  } else if (status) {
+    status.textContent = "Refreshing public galleries…";
+  }
+  if (refreshButton) {
+    refreshButton.disabled = true;
+    refreshButton.textContent = "Refreshing…";
+    refreshButton.setAttribute("aria-busy", "true");
+  }
+
   try {
     const data = await api("/api/public/events");
+    if (requestId !== publicEventsRequestSequence) return;
+    const publicEvents = Array.isArray(data.events) ? data.events : [];
+    publicEventsHasLoaded = true;
     container.setAttribute("aria-busy", "false");
-    if (!data.events.length) {
+
+    if (!publicEvents.length) {
       container.innerHTML =
         '<div class="empty-card" role="status"><span>No public galleries are currently listed.</span><small>Ask your photographer for a private event QR or access code.</small></div>';
-      return;
+    } else {
+      container.innerHTML = publicEvents
+        .map(
+          (ev) => `
+            <a class="public-card" href="/gallery/${encodeURIComponent(ev.access_code)}">
+              <div class="public-cover">
+                ${
+                  ev.cover_url
+                    ? `<img data-ui-image-fallback data-fallback-label="${esc(ev.title)}" loading="lazy" decoding="async" src="${esc(ev.cover_url)}" alt="${esc(ev.title)}">`
+                    : `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg><span>${ev.has_pin ? "PIN-protected gallery" : "Gallery ready"}</span>`
+                }
+              </div>
+              <div class="public-body">
+                <h3>${esc(ev.title)}</h3>
+                <p>${esc(ev.studio_name || "Studio")} · ${Number(ev.photo_count) || 0} photos</p>
+                <p>${esc([ev.event_date, ev.venue].filter(Boolean).join(" · ") || "Open gallery")}</p>
+              </div>
+            </a>
+          `
+        )
+        .join("");
     }
-    container.innerHTML = data.events
-      .map(
-        (ev) => `
-          <a class="public-card" href="/gallery/${encodeURIComponent(ev.access_code)}">
-            <div class="public-cover">
-              ${
-                ev.cover_url
-                  ? `<img data-ui-image-fallback data-fallback-label="${esc(ev.title)}" loading="lazy" decoding="async" src="${esc(ev.cover_url)}" alt="${esc(ev.title)}">`
-                  : `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg><span>${ev.has_pin ? "PIN-protected gallery" : "Gallery ready"}</span>`
-              }
-            </div>
-            <div class="public-body">
-              <h3>${esc(ev.title)}</h3>
-              <p>${esc(ev.studio_name || "Studio")} · ${ev.photo_count} photos</p>
-              <p>${esc([ev.event_date, ev.venue].filter(Boolean).join(" · ") || "Open gallery")}</p>
-            </div>
-          </a>
-        `
-      )
-      .join("");
-  } catch {
+    if (status) {
+      status.textContent = publicEvents.length
+        ? `Showing ${publicEvents.length} public ${publicEvents.length === 1 ? "gallery" : "galleries"}.`
+        : "No public galleries are currently available.";
+    }
+  } catch (err) {
+    if (requestId !== publicEventsRequestSequence) return;
     container.setAttribute("aria-busy", "false");
-    container.innerHTML = '<div class="empty-card" role="alert"><p class="muted">Could not load public galleries right now.</p><button class="btn sm ghost" type="button" data-retry-public-galleries>Try again</button></div>';
-    const retry = container.querySelector("[data-retry-public-galleries]");
-    if (retry) retry.onclick = () => loadPublicEvents();
+    if (keepPreviousResults) {
+      if (status) status.textContent = "Could not refresh. Showing the previously loaded galleries.";
+    } else {
+      container.innerHTML = `<div class="empty-card" role="alert"><p class="muted">${esc(err.message || "Could not load public galleries right now.")}</p><button class="btn sm ghost" type="button" data-retry-public-galleries>Try again</button></div>`;
+      const retry = container.querySelector("[data-retry-public-galleries]");
+      if (retry) retry.onclick = () => loadPublicEvents();
+      if (status) status.textContent = "Public galleries could not be loaded.";
+    }
+  } finally {
+    if (requestId === publicEventsRequestSequence) {
+      container.setAttribute("aria-busy", "false");
+      if (refreshButton) {
+        refreshButton.disabled = false;
+        refreshButton.textContent = originalLabel;
+        refreshButton.removeAttribute("aria-busy");
+      }
+    }
   }
 }
 
