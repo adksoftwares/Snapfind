@@ -1168,6 +1168,8 @@ $("#aiFind").onclick = async () => {
 
   aiCancelled = false;
   const btn = $("#aiFind");
+  // A previous result must not be cleared while a new scan can still publish it.
+  $("#aiResetScanBtn")?.classList.add("hidden");
   const originalLabel = btn.textContent;
   btn.disabled = true;
   btn.textContent = "Scanning…";
@@ -1300,11 +1302,32 @@ $("#aiFind").onclick = async () => {
 };
 
 $("#aiResetScanBtn").onclick = async () => {
+  const resetButton = $("#aiResetScanBtn");
+  if (resetButton.disabled) return;
+  resetButton.disabled = true;
+  resetButton.setAttribute("aria-busy", "true");
+  const originalLabel = resetButton.textContent;
+  resetButton.textContent = "Resetting…";
+
+  // Stop local scanning first. If a server match request is in flight, let it
+  // settle before clearing its session result so it cannot race the reset.
+  aiCancelled = true;
+  if (faceMatchRequest) {
+    try {
+      await faceMatchRequest;
+    } catch {
+      // The scan's own handler presents its error; reset can still proceed.
+    }
+    faceMatchRequest = null;
+  }
+
+  let serverClearFailed = false;
   try {
     await api(`/api/gallery/${encodeURIComponent(code)}/match/clear`, { method: "POST" });
   } catch {
-    // ignore clear error
+    serverClearFailed = true;
   }
+
   matchedPhotoIds = null;
   matchedScoreById = new Map();
   downloadPickSet.clear();
@@ -1312,13 +1335,16 @@ $("#aiResetScanBtn").onclick = async () => {
   $("#selfie").value = "";
   $("#selfieFileName").textContent = "Upload selfie photo…";
   showSelfiePreview(null);
-  $("#aiResetScanBtn").classList.add("hidden");
+  resetButton.classList.add("hidden");
   activeFilter = "all";
-  if (currentEvent?.selfie_only) {
-    photos = [];
-  }
-  $("#aiStatus").textContent = "Ready for next selfie scan.";
+  if (currentEvent?.selfie_only) photos = [];
+  $("#aiStatus").textContent = serverClearFailed
+    ? "This device's scan results were cleared, but the server could not confirm session cleanup. Reload the gallery before another scan."
+    : "Scan results cleared. Ready for next selfie scan.";
   renderPhotos();
+  resetButton.disabled = false;
+  resetButton.textContent = originalLabel;
+  resetButton.removeAttribute("aria-busy");
 };
 
 $("#galleryRetryBtn").onclick = () => loadGallery(currentPage);
