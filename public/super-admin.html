@@ -32,7 +32,7 @@
         <img id="setupQrImg" class="qr-large" data-ui-image-fallback data-fallback-label="Super Admin authenticator QR code" data-fallback-text="QR preview unavailable — use the manual secret below" alt="Super Admin TOTP QR">
         <p class="muted">Manual secret:</p>
         <div id="setupSecretText" class="code-box"></div>
-        <label for="saSetupCode">6-digit authenticator code<input id="saSetupCode" name="code" inputmode="numeric" maxlength="6" required autocomplete="one-time-code"></label>
+        <label for="saSetupCode">6-digit authenticator code<input id="saSetupCode" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code" title="Enter the 6-digit authenticator code"></label>
         <button class="btn full" type="submit">Activate Super Admin</button>
       </form>
 
@@ -263,6 +263,6 @@
   </dialog>
 
   <script src="/ui.js?v=4"></script>
-  <script src="/super-admin.js?v=6"></script>
+  <script src="/super-admin.js?v=7"></script>
 </body>
 </html>
