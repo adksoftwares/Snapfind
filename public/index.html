@@ -197,7 +197,7 @@
       </div>
       <div class="field hidden" id="mfaField">
         <label for="authMfaCode">Authenticator or recovery code</label>
-        <input id="authMfaCode" name="mfa_code" autocomplete="one-time-code" placeholder="6-digit code">
+        <input id="authMfaCode" name="mfa_code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="6-digit code" title="Enter the 6-digit authenticator code">
       </div>
       <button class="btn full" id="authSubmit" type="submit">Sign in</button>
       <p id="authForgot" class="switch"><a href="/reset-password.html">Forgot password?</a></p>
