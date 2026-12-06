@@ -468,7 +468,10 @@ async function selectPhoto(photoId) {
 }
 
 function openLightbox(photoId) {
-  const photo = photos.find((p) => p.id === photoId);
+  // Favourites can include photos loaded from pages other than the current page.
+  // Resolve from the shared cache first so those cards can open the same lightbox
+  // and retain the existing navigation/actions.
+  const photo = photoCacheById.get(photoId) || photos.find((p) => p.id === photoId);
   if (!photo) return;
   const dialog = $("#lightboxDialog");
   const focusedControlId = dialog.open ? document.activeElement?.id : null;
