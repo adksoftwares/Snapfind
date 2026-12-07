@@ -554,18 +554,30 @@ document.addEventListener("keydown", (event) => {
 
 $("#lightboxClose").onclick = () => $("#lightboxDialog").close();
 
-async function ensureMatchedPhotosLoaded(matchSet) {
+async function ensureMatchedPhotosLoaded(matchSet, requestId = galleryLoadSequence) {
   if (!matchSet || matchSet.size === 0) return;
   const missingIds = [...matchSet].filter((id) => !photos.some((p) => p.id === id));
   if (missingIds.length === 0) return;
 
-  const fetched = await api(
-    `/api/gallery/${encodeURIComponent(code)}?limit=100&ids=${encodeURIComponent(missingIds.slice(0, 100).join(","))}`
-  );
-  cacheGalleryPhotos(fetched.photos || []);
   const existingIds = new Set(photos.map((p) => p.id));
-  for (const p of fetched.photos || []) {
-    if (!existingIds.has(p.id)) photos.push(p);
+  // The gallery endpoint accepts at most 100 IDs per request. Fetch every
+  // remaining match in bounded batches instead of silently dropping matches
+  // beyond the first page of IDs.
+  for (let offset = 0; offset < missingIds.length; offset += 100) {
+    if (requestId !== galleryLoadSequence) return;
+    const ids = missingIds.slice(offset, offset + 100);
+    const fetched = await api(
+      `/api/gallery/${encodeURIComponent(code)}?limit=100&ids=${encodeURIComponent(ids.join(","))}`
+    );
+    if (requestId !== galleryLoadSequence) return;
+    const items = fetched.photos || [];
+    cacheGalleryPhotos(items);
+    for (const photo of items) {
+      if (!existingIds.has(photo.id)) {
+        existingIds.add(photo.id);
+        photos.push(photo);
+      }
+    }
   }
 }
 
@@ -712,7 +724,7 @@ async function loadGallery(page = 1) {
     }
 
     if (activeFilter === "matches" && matchedPhotoIds && !currentEvent.selfie_only) {
-      await ensureMatchedPhotosLoaded(matchedPhotoIds);
+      await ensureMatchedPhotosLoaded(matchedPhotoIds, requestId);
       if (requestId !== galleryLoadSequence) return false;
     }
 
